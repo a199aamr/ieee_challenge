@@ -2,6 +2,141 @@
   "version": 1,
   "rounds": [
     {
+      "name": "IEEE Aswan — Behind The Intelligence (10 Questions)",
+      "qs": [
+        {
+          "q": "What was the real secret behind \"The Mechanical Turk\" (1770), the chess machine that defeated Napoleon?",
+          "o": [
+            "Smart mechanical gears calculating probabilities",
+            "A human chess master hidden inside the cabinet",
+            "It was wired to an early electric computer",
+            "Napoleon didn't know how to play chess"
+          ],
+          "a": 1,
+          "e": "History's first \"AI\" was a brilliant illusion — yet the dream of intelligent machines was completely real!",
+          "s": 15,
+          "p": 1000
+        },
+        {
+          "q": "Who wrote the world's first computer program on paper in 1843 — decades before electricity?",
+          "o": [
+            "Alan Turing",
+            "John McCarthy",
+            "Ada Lovelace",
+            "Charles Babbage"
+          ],
+          "a": 2,
+          "e": "Ada Lovelace wrote a full algorithm on paper for Babbage's Analytical Engine, a machine that was never even built!",
+          "s": 15,
+          "p": 1000
+        },
+        {
+          "q": "In 1950, Alan Turing proposed a famous test for \"Can machines think?\" — what was it called?",
+          "o": [
+            "The Chess Challenge",
+            "The Imitation Game (Turing Test)",
+            "The Memory Game",
+            "The Machine IQ Test"
+          ],
+          "a": 1,
+          "e": "If a machine converses so naturally that a human judge can't distinguish it from a person, it passes the Turing Test!",
+          "s": 15,
+          "p": 1000
+        },
+        {
+          "q": "At the Dartmouth Conference (1955–1956), where John McCarthy coined \"Artificial Intelligence\", how long did scientists think it would take to build a thinking machine?",
+          "o": [
+            "10 years of lab work",
+            "50 years of research",
+            "Just 2 months over the summer!",
+            "1 full year"
+          ],
+          "a": 2,
+          "e": "John McCarthy named the field \"Artificial Intelligence\", and that ambitious 2-month summer plan turned into 70+ years of discovery!",
+          "s": 20,
+          "p": 1000
+        },
+        {
+          "q": "What made Frank Rosenblatt's \"Perceptron\" (1958) a historic turning point in AI?",
+          "o": [
+            "It could walk and hold conversations",
+            "It was the first machine that learned from mistakes — the seed of neural networks",
+            "It defeated world champions in chess",
+            "It acted as a virtual therapist"
+          ],
+          "a": 1,
+          "e": "Instead of hand-coding every rule, the Perceptron pioneered learning from errors by adjusting weights!",
+          "s": 20,
+          "p": 1000
+        },
+        {
+          "q": "What is the \"ELIZA Effect\" first observed in 1966?",
+          "o": [
+            "A computer genuinely developed human emotions",
+            "People believed a simple rule-based chatbot truly understood their feelings",
+            "The chatbot failed to answer any user prompt",
+            "An AI invented its own spoken language"
+          ],
+          "a": 1,
+          "e": "ELIZA was simple pattern matching, yet humans projected empathy onto it and shared deeply personal secrets!",
+          "s": 20,
+          "p": 1000
+        },
+        {
+          "q": "In 1997, IBM's Deep Blue defeated World Chess Champion Garry Kasparov. How did it win?",
+          "o": [
+            "By thinking with human-like intuition and creativity",
+            "Brute-force compute evaluating 200 million positions per second",
+            "By learning chess strategies from online videos",
+            "With grandmasters secretly feeding it moves"
+          ],
+          "a": 1,
+          "e": "Deep Blue triumphed through massive brute-force tree search — 200M positions/sec, not genuine understanding!",
+          "s": 15,
+          "p": 1000
+        },
+        {
+          "q": "Why was AlphaGo's \"Move 37\" in 2016 considered one of the most historic moments in AI?",
+          "o": [
+            "It was a software glitch that cost AlphaGo the game",
+            "A creative 1-in-10,000 move in a game with 10¹⁷⁰ possible board states",
+            "It was the fastest move ever calculated in chess",
+            "It copied a classic 19th-century textbook opening"
+          ],
+          "a": 1,
+          "e": "Go has more possible positions (10¹⁷⁰) than atoms in the observable universe — Move 37 proved deep learning can be truly creative!",
+          "s": 20,
+          "p": 1000
+        },
+        {
+          "q": "⚡ BONUS: Built on Google's 2017 Transformer paper (\"Attention Is All You Need\"), how fast did ChatGPT reach 100 million users?",
+          "o": [
+            "2.5 years",
+            "9 months",
+            "Just 2 months!",
+            "1 full year"
+          ],
+          "a": 2,
+          "e": "The \"T\" in ChatGPT stands for Transformer — and reaching 100M users in 2 months made it the fastest-growing consumer app in history!",
+          "s": 18,
+          "p": 2000
+        },
+        {
+          "q": "⚡ BONUS: When AI confidently invents false facts it's called \"AI Hallucination\" — so what is the winning formula for the future of jobs?",
+          "o": [
+            "Blindly trusting every AI answer without checking",
+            "Human + AI collaboration: those who master AI will lead the future",
+            "Banning AI tools from all technical careers",
+            "Waiting until AI replaces every human skill overnight"
+          ],
+          "a": 1,
+          "e": "Always verify AI outputs against hallucinations — the future belongs to Human + AI working together!",
+          "s": 20,
+          "p": 2000
+        }
+      ]
+    },
+    {
       "name": "Chapter 01: The Birth of an Idea",
       "qs": [
         {

@@ -150,8 +150,9 @@ const session = {
   activeTimer: null,
   completedRounds: new Set(),
   players: new Map(), // playerId -> player object
-  currentAnswers: new Map(), // playerId -> { option, answeredAt, elapsedMs, isCorrect, points }
+  currentAnswers: new Map(), // playerId -> { option, answeredAt, elapsedMs, responseTimeSec, isCorrect, points }
   lastRevealCounts: [],
+  lastFastestPlayer: null,
 };
 
 async function initSessionCredentials() {
@@ -279,6 +280,7 @@ function buildHostStatePayload(isAdmin = false) {
     name: p.name,
     score: p.score,
     lastPoints: p.lastPoints,
+    lastResponseTimeSec: p.lastResponseTimeSec,
     connected: p.connected,
   }));
 
@@ -354,7 +356,12 @@ function buildHostStatePayload(isAdmin = false) {
       explanation: question.e,
       counts: session.lastRevealCounts,
       totalAnswered: session.lastRevealCounts.reduce((acc, n) => acc + n, 0),
+      fastestPlayer: session.lastFastestPlayer,
     };
+  }
+
+  if (session.state === 'REVEAL' || session.state === 'LEADERBOARD') {
+    payload.fastestPlayer = session.lastFastestPlayer;
   }
 
   // Only Admin controller sees the upcoming/live answer key — NEVER sent to projector or players
@@ -431,6 +438,7 @@ function buildPlayerStatePayload(player) {
       correctLabel: question.o[question.a],
       isCorrect: player.lastAnswer === question.a,
       pointsEarned: player.lastPoints,
+      responseTimeSec: player.lastResponseTimeSec,
       totalScore: player.score,
       rank,
       totalPlayers: session.players.size,
@@ -495,6 +503,7 @@ function launchChapter(roundIndex, options = {}) {
       player.score = 0;
       player.lastPoints = 0;
       player.lastAnswer = null;
+      player.lastResponseTimeSec = null;
     }
   }
 
@@ -502,6 +511,7 @@ function launchChapter(roundIndex, options = {}) {
   session.currentQuestionIndex = 0;
   session.currentAnswers.clear();
   session.lastRevealCounts = [];
+  session.lastFastestPlayer = null;
 
   if (options.skipCountdown) {
     startQuestion(0);
@@ -531,10 +541,12 @@ function startQuestion(questionIndex) {
   session.currentQuestionIndex = questionIndex;
   session.currentAnswers.clear();
   session.lastRevealCounts = Array(question.o.length).fill(0);
+  session.lastFastestPlayer = null;
 
   for (const player of session.players.values()) {
     player.lastPoints = 0;
     player.lastAnswer = null;
+    player.lastResponseTimeSec = null;
   }
 
   const now = Date.now();
@@ -559,20 +571,41 @@ function revealCurrentQuestion() {
   session.state = 'REVEAL';
 
   const counts = Array(question.o.length).fill(0);
+  let fastest = null;
+
   for (const player of session.players.values()) {
     const ans = session.currentAnswers.get(player.id);
     if (ans && ans.option >= 0 && ans.option < counts.length) {
       counts[ans.option]++;
       player.lastAnswer = ans.option;
       player.lastPoints = ans.points;
+      player.lastResponseTimeSec = ans.responseTimeSec;
       player.score += ans.points;
+
+      if (
+        ans.isCorrect &&
+        (!fastest ||
+          ans.elapsedMs < fastest.ans.elapsedMs ||
+          (ans.elapsedMs === fastest.ans.elapsedMs && ans.answeredAt < fastest.ans.answeredAt))
+      ) {
+        fastest = { player, ans };
+      }
     } else {
       player.lastAnswer = null;
       player.lastPoints = 0;
+      player.lastResponseTimeSec = null;
     }
   }
 
   session.lastRevealCounts = counts;
+  session.lastFastestPlayer = fastest
+    ? {
+        id: fastest.player.id,
+        name: fastest.player.name,
+        responseTimeSec: fastest.ans.responseTimeSec,
+        pointsEarned: fastest.ans.points,
+      }
+    : null;
   broadcastAll();
 }
 
@@ -621,6 +654,7 @@ function handleReturnToLobby(options = {}) {
   session.currentQuestionIndex = -1;
   session.currentAnswers.clear();
   session.lastRevealCounts = [];
+  session.lastFastestPlayer = null;
 
   if (options.resetScores) {
     session.completedRounds.clear();
@@ -628,6 +662,7 @@ function handleReturnToLobby(options = {}) {
       player.score = 0;
       player.lastPoints = 0;
       player.lastAnswer = null;
+      player.lastResponseTimeSec = null;
     }
   }
 
@@ -640,10 +675,12 @@ function handleReturnToLobby(options = {}) {
 
 function handleResetScoresOnly() {
   session.completedRounds.clear();
+  session.lastFastestPlayer = null;
   for (const player of session.players.values()) {
     player.score = 0;
     player.lastPoints = 0;
     player.lastAnswer = null;
+    player.lastResponseTimeSec = null;
   }
   broadcastAll();
 }
@@ -663,6 +700,7 @@ async function handleResetAll() {
   session.currentAnswers.clear();
   session.completedRounds.clear();
   session.lastRevealCounts = [];
+  session.lastFastestPlayer = null;
   session.state = 'LOBBY';
   session.selectedRoundIndex = 0;
   session.currentQuestionIndex = -1;
@@ -728,6 +766,7 @@ function handlePlayerJoin(ws, msg) {
     score: 0,
     lastPoints: 0,
     lastAnswer: null,
+    lastResponseTimeSec: null,
     connected: true,
     joinedAt: Date.now(),
     ws,
@@ -842,17 +881,19 @@ function handlePlayerAnswer(ws, msg) {
     return;
   }
 
-  const elapsedMs = Math.max(0, Math.min(session.questionDurationMs, now - session.questionStartTime));
+  const totalMs = Math.max(1, session.questionDurationMs);
+  const elapsedMs = Math.max(0, Math.min(totalMs, now - session.questionStartTime));
+  const responseTimeSec = Math.round((elapsedMs / 1000) * 10) / 10;
   const isCorrect = option === question.a;
-  const maxPoints = question.p || 1000;
-  const points = isCorrect
-    ? Math.round(maxPoints * (1 - 0.5 * (elapsedMs / session.questionDurationMs)))
-    : 0;
+  const multiplier = (question.p || 1000) / 1000;
+  const basePoints = Math.max(500, Math.round(1000 * (1 - (elapsedMs / totalMs) * 0.5)));
+  const points = isCorrect ? Math.round(basePoints * multiplier) : 0;
 
   session.currentAnswers.set(player.id, {
     option,
     answeredAt: now,
     elapsedMs,
+    responseTimeSec,
     isCorrect,
     points,
   });

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin Controller — Behind The Intelligence</title>
-  <link rel="icon" type="image/jpeg" href="/logo.jpg" />
+  <link rel="icon" type="image/jpeg" href="/logo.jpeg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet" />
@@ -549,7 +549,7 @@
     <header class="topbar">
       <div class="brand">
         <div class="brand-icon">
-          <img src="/logo.jpg" alt="IEEE Aswan Student Branch" />
+          <img src="/logo.jpeg" alt="IEEE Aswan Student Branch" />
         </div>
         <div>
           <h1>Admin Remote Control</h1>
@@ -658,7 +658,7 @@
     (function () {
       'use strict';
 
-      const SHAPES = ['▲', '◆', '●', '■'];
+      const LETTERS = ['A', 'B', 'C', 'D'];
       const MEDALS = ['🥇', '🥈', '🥉'];
 
       let ws = null;
@@ -757,6 +757,13 @@
         });
       }
 
+      function getRoundTag(r) {
+        if (r.index === 0 && r.name.includes('10 Questions')) return 'MAIN • 10 Qs';
+        const match = r.name.match(/Chapter\s+(\d+)/i);
+        if (match) return `CH ${match[1].padStart(2, '0')}`;
+        return `ROUND ${r.index + 1}`;
+      }
+
       function renderChapters(data) {
         chaptersGrid.innerHTML = '';
         const doneSet = new Set(data.completedRounds || []);
@@ -765,6 +772,7 @@
           const isCurrent =
             data.state !== 'LOBBY' && data.selectedRoundIndex === r.index;
           const isDone = doneSet.has(r.index);
+          const tag = getRoundTag(r);
 
           const card = document.createElement('div');
           card.className = 'chapter-card' +
@@ -776,7 +784,7 @@
 
           const num = document.createElement('span');
           num.className = 'ch-num';
-          num.textContent = `CH 0${r.index + 1}`;
+          num.textContent = tag;
 
           const status = document.createElement('span');
           if (isCurrent) {
@@ -804,9 +812,7 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = isCurrent ? 'btn btn-secondary' : 'btn btn-primary';
-          btn.textContent = isCurrent
-            ? `↻ Restart Chapter 0${r.index + 1}`
-            : `▶ Start Chapter 0${r.index + 1}`;
+          btn.textContent = isCurrent ? `↻ Restart ${tag}` : `▶ Start ${tag}`;
           btn.addEventListener('click', () => launchChapter(r.index));
 
           card.appendChild(top);
@@ -890,7 +896,7 @@
           metricQuestion.textContent = '—';
           metricTimer.textContent = 'Ready';
           previewQuestion.textContent = `Ready to launch ${nextRound.name} (${nextRound.questionCount} questions).`;
-          primaryActionBtn.textContent = `🚀 Start Chapter 0${nextIdx + 1}`;
+          primaryActionBtn.textContent = `🚀 Start ${getRoundTag(nextRound)}`;
           primaryActionBtn.dataset.action = 'start_next';
           primaryActionBtn.dataset.roundIndex = String(nextIdx);
           returnLobbyBtn.disabled = true;
@@ -911,7 +917,7 @@
           }
           if (data.adminPreview) {
             previewAnswerKey.style.display = 'inline-flex';
-            previewAnswerKey.textContent = `✓ Correct Answer: ${SHAPES[data.adminPreview.correctIndex]} ${data.adminPreview.correctText}`;
+            previewAnswerKey.textContent = `✓ Correct Answer: [${LETTERS[data.adminPreview.correctIndex]}] ${data.adminPreview.correctText}`;
             previewExplanation.style.display = 'block';
             previewExplanation.textContent = `💡 ${data.adminPreview.explanation}`;
           }
@@ -926,7 +932,7 @@
           if (data.question) previewQuestion.textContent = data.question.text;
           if (data.reveal) {
             previewAnswerKey.style.display = 'inline-flex';
-            previewAnswerKey.textContent = `✓ Correct: ${SHAPES[data.reveal.correctIndex]} ${data.question.options[data.reveal.correctIndex]} (${data.reveal.counts[data.reveal.correctIndex] || 0} picked)`;
+            previewAnswerKey.textContent = `✓ Correct: [${LETTERS[data.reveal.correctIndex]}] ${data.question.options[data.reveal.correctIndex]} (${data.reveal.counts[data.reveal.correctIndex] || 0} picked)`;
             previewExplanation.style.display = 'block';
             previewExplanation.textContent = `💡 ${data.reveal.explanation}`;
           }
@@ -959,7 +965,7 @@
           previewQuestion.textContent = winner
             ? `🎉 #1 Winner: ${winner.name} (${formatScore(winner.score)} pts)! Return to slides or launch the next chapter.`
             : 'Chapter finished! Return to Lobby or launch the next chapter.';
-          primaryActionBtn.textContent = `🚀 Launch Next: Chapter 0${nextIdx + 1} (${nextRound.questionCount} Qs)`;
+          primaryActionBtn.textContent = `🚀 Launch Next: ${getRoundTag(nextRound)} (${nextRound.questionCount} Qs)`;
           primaryActionBtn.dataset.action = 'start_next';
           primaryActionBtn.dataset.roundIndex = String(nextIdx);
           returnLobbyBtn.disabled = false;
