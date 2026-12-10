@@ -1,7 +1,6 @@
 {
-  "version": 2,
   "framework": null,
-  "buildCommand": "",
+  "buildCommand": null,
   "outputDirectory": "public",
   "cleanUrls": true,
   "rewrites": [
