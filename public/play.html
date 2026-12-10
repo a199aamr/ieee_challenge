@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
       --navy-deep: #030a14;
@@ -35,12 +36,7 @@
       --text-muted: #82a3c9;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     html, body {
       height: 100%;
@@ -55,14 +51,7 @@
       overflow-x: hidden;
     }
 
-    #bgCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-    }
+    #bgCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 
     .app {
       position: relative;
@@ -75,6 +64,35 @@
       display: flex;
       flex-direction: column;
     }
+
+    /* Subtle corner Host link (visible on Join screen only) */
+    .host-shortcut {
+      position: fixed;
+      top: max(env(safe-area-inset-top, 10px), 12px);
+      right: 14px;
+      z-index: 25;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      text-decoration: none;
+      background: rgba(6, 20, 40, 0.72);
+      border: 1px solid var(--gold-border);
+      color: var(--gold-soft);
+      font-size: 0.78rem;
+      font-weight: 800;
+      backdrop-filter: blur(10px);
+      transition: border-color 0.2s, color 0.2s, background 0.2s;
+    }
+
+    .host-shortcut:hover {
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+      background: rgba(21, 59, 107, 0.75);
+    }
+
+    .host-shortcut.hidden { display: none; }
 
     .conn-banner {
       display: none;
@@ -94,7 +112,6 @@
 
     .conn-banner.visible { display: flex; }
 
-    /* Compact Luxury Top Brand Header (visible once joined) */
     .player-bar {
       display: none;
       align-items: center;
@@ -111,12 +128,7 @@
 
     .player-bar.visible { display: flex; }
 
-    .bar-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
+    .bar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
 
     .mini-logo {
       width: 36px;
@@ -130,30 +142,12 @@
       place-items: center;
     }
 
-    .mini-logo img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .mini-logo-fb {
-      display: none;
-      font-size: 0.58rem;
-      font-weight: 900;
-      color: var(--gold-bright);
-    }
-
+    .mini-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .mini-logo-fb { display: none; font-size: 0.58rem; font-weight: 900; color: var(--gold-bright); }
     .mini-logo.is-fallback img { display: none; }
     .mini-logo.is-fallback .mini-logo-fb { display: block; }
 
-    .player-name-tag {
-      font-size: 1.02rem;
-      font-weight: 800;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+    .player-name-tag { font-size: 1.02rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     .score-pill {
       padding: 5px 12px;
@@ -167,33 +161,12 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .screen {
-      display: none;
-      flex: 1;
-      flex-direction: column;
-      animation: fadeSlideUp 0.28s ease-out both;
-    }
-
+    .screen { display: none; flex: 1; flex-direction: column; animation: fadeSlideUp 0.28s ease-out both; }
     .screen.active { display: flex; }
 
-    /* ================================================================
-       JOIN SCREEN
-       ================================================================ */
-    .join-wrap {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 16px;
-      padding: 12px 0;
-    }
-
-    .hero {
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
+    /* JOIN SCREEN */
+    .join-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 26px 0 12px; }
+    .hero { text-align: center; display: flex; flex-direction: column; align-items: center; }
 
     .hero-logo {
       width: 104px;
@@ -208,69 +181,18 @@
       place-items: center;
     }
 
-    .hero-logo img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center;
-      display: block;
-    }
-
-    .hero-logo-fb {
-      display: none;
-      font-size: 0.95rem;
-      font-weight: 900;
-      color: var(--gold-bright);
-      letter-spacing: 1px;
-      text-align: center;
-      line-height: 1.25;
-    }
-
+    .hero-logo img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
+    .hero-logo-fb { display: none; font-size: 0.95rem; font-weight: 900; color: var(--gold-bright); letter-spacing: 1px; text-align: center; line-height: 1.25; }
     .hero-logo.is-fallback img { display: none; }
     .hero-logo.is-fallback .hero-logo-fb { display: block; }
 
-    .eyebrow {
-      font-size: 0.72rem;
-      font-weight: 800;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--gold-soft);
-      margin-bottom: 4px;
-    }
+    .eyebrow { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-soft); margin-bottom: 4px; }
+    .hero h1 { font-size: 1.65rem; font-weight: 900; line-height: 1.22; color: var(--text-white); }
 
-    .hero h1 {
-      font-size: 1.65rem;
-      font-weight: 900;
-      line-height: 1.22;
-      color: var(--text-white);
-    }
-
-    .diamond-divider {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 9px;
-      width: 220px;
-      margin: 8px 0 6px;
-    }
-
-    .diamond-divider .line {
-      flex: 1;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(230, 198, 124, 0.75), transparent);
-    }
-
-    .diamond-divider .gem {
-      color: var(--gold-bright);
-      font-size: 0.72rem;
-      text-shadow: 0 0 10px rgba(245, 208, 97, 0.85);
-    }
-
-    .hero p {
-      color: var(--text-soft);
-      font-size: 0.96rem;
-      font-weight: 600;
-    }
+    .diamond-divider { display: flex; align-items: center; justify-content: center; gap: 9px; width: 220px; margin: 8px 0 6px; }
+    .diamond-divider .line { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(230, 198, 124, 0.75), transparent); }
+    .diamond-divider .gem { color: var(--gold-bright); font-size: 0.72rem; text-shadow: 0 0 10px rgba(245, 208, 97, 0.85); }
+    .hero p { color: var(--text-soft); font-size: 0.96rem; font-weight: 600; }
 
     .form-card {
       background: var(--glass);
@@ -285,21 +207,8 @@
     }
 
     .field { display: flex; flex-direction: column; gap: 6px; }
-
-    .field-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .field label {
-      font-size: 0.9rem;
-      font-weight: 800;
-      color: var(--gold-soft);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
+    .field-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .field label { font-size: 0.9rem; font-weight: 800; color: var(--gold-soft); letter-spacing: 0.08em; text-transform: uppercase; }
 
     .auto-pin-badge {
       display: none;
@@ -328,19 +237,8 @@
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    .text-input:focus {
-      border-color: var(--ice);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
-    }
-
-    .text-input.pin-input {
-      text-align: center;
-      letter-spacing: 9px;
-      font-size: 1.48rem;
-      font-weight: 900;
-      padding-left: 24px;
-      color: var(--gold-bright);
-    }
+    .text-input:focus { border-color: var(--ice); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22); }
+    .text-input.pin-input { text-align: center; letter-spacing: 9px; font-size: 1.48rem; font-weight: 900; padding-left: 24px; color: var(--gold-bright); }
 
     .error-box {
       display: none;
@@ -374,9 +272,7 @@
     .btn-join:active { transform: scale(0.98); }
     .btn-join:disabled { opacity: 0.58; cursor: not-allowed; }
 
-    /* ================================================================
-       CENTER STATUS CARDS
-       ================================================================ */
+    /* CENTER STATUS CARDS */
     .center-card {
       flex: 1;
       display: flex;
@@ -407,19 +303,8 @@
       animation: pulseGlow 2s ease-in-out infinite;
     }
 
-    .center-card h2 {
-      font-size: 1.58rem;
-      font-weight: 900;
-      line-height: 1.28;
-    }
-
-    .center-card p {
-      color: var(--text-soft);
-      font-size: 1.02rem;
-      font-weight: 600;
-      line-height: 1.5;
-      max-width: 340px;
-    }
+    .center-card h2 { font-size: 1.58rem; font-weight: 900; line-height: 1.28; }
+    .center-card p { color: var(--text-soft); font-size: 1.02rem; font-weight: 600; line-height: 1.5; max-width: 340px; }
 
     .dedup-note {
       display: none;
@@ -434,7 +319,6 @@
 
     .dedup-note.visible { display: inline-block; }
 
-    /* GET READY SCREEN */
     .getready-card {
       border-color: var(--gold-soft);
       background: linear-gradient(160deg, rgba(21, 59, 107, 0.56), rgba(6, 20, 40, 0.92));
@@ -468,9 +352,7 @@
       animation: countdownBounce 0.9s ease-in-out infinite;
     }
 
-    /* ================================================================
-       QUESTION SCREEN — LUXURY DOUBLE-FRAME ANSWER PAD (A, B, C, D)
-       ================================================================ */
+    /* QUESTION SCREEN */
     .q-meta {
       display: flex;
       align-items: center;
@@ -495,24 +377,8 @@
 
     .bonus-pill.visible { display: inline-block; }
 
-    .mini-timer-track {
-      width: 100%;
-      height: 7px;
-      border-radius: 999px;
-      background: rgba(147, 197, 253, 0.14);
-      overflow: hidden;
-      margin-bottom: 12px;
-      flex-shrink: 0;
-    }
-
-    .mini-timer-fill {
-      height: 100%;
-      width: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--ieee-bright), var(--ice), var(--gold-bright));
-      transition: background 0.3s;
-    }
-
+    .mini-timer-track { width: 100%; height: 7px; border-radius: 999px; background: rgba(147, 197, 253, 0.14); overflow: hidden; margin-bottom: 12px; flex-shrink: 0; }
+    .mini-timer-fill { height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--ieee-bright), var(--ice), var(--gold-bright)); transition: background 0.3s; }
     .mini-timer-fill.danger { background: linear-gradient(90deg, #e11d48, #fb7185); }
 
     .answer-frame {
@@ -528,29 +394,10 @@
       margin-bottom: 6px;
     }
 
-    .answer-hint {
-      text-align: center;
-      font-size: 0.82rem;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--gold-soft);
-      margin-bottom: 12px;
-    }
+    .answer-hint { text-align: center; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-soft); margin-bottom: 12px; }
 
-    .answer-grid {
-      flex: 1;
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      grid-template-rows: repeat(2, 1fr);
-      gap: 13px;
-      min-height: 310px;
-    }
-
-    .answer-grid.two-options {
-      grid-template-columns: 1fr;
-      grid-template-rows: repeat(2, 1fr);
-    }
+    .answer-grid { flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 13px; min-height: 310px; }
+    .answer-grid.two-options { grid-template-columns: 1fr; grid-template-rows: repeat(2, 1fr); }
 
     .ans-btn {
       position: relative;
@@ -570,21 +417,13 @@
     }
 
     .ans-btn.hidden { display: none; }
-
-    .ans-btn:hover,
-    .ans-btn:focus-visible {
-      border-color: var(--ice);
-      outline: none;
-    }
-
-    .ans-btn:active,
-    .ans-btn.is-tapped {
+    .ans-btn:hover, .ans-btn:focus-visible { border-color: var(--ice); outline: none; }
+    .ans-btn:active, .ans-btn.is-tapped {
       transform: scale(0.955);
       border-color: var(--gold-bright);
       background: linear-gradient(145deg, rgba(29, 79, 138, 0.96) 0%, rgba(10, 30, 56, 0.98) 100%);
       box-shadow: 0 0 28px rgba(56, 189, 248, 0.55), 0 0 0 2px rgba(245, 208, 97, 0.5);
     }
-
     .ans-btn:disabled { opacity: 0.58; pointer-events: none; }
 
     .ans-medallion {
@@ -602,29 +441,12 @@
       text-shadow: 0 0 14px rgba(245, 208, 97, 0.4);
     }
 
-    .ans-label {
-      display: none;
-      font-size: 1.55rem;
-      font-weight: 800;
-      color: var(--text-white);
-      letter-spacing: 0.4px;
-    }
-
-    .answer-grid.two-options .ans-btn {
-      flex-direction: row;
-      gap: 18px;
-      padding: 0 24px;
-    }
-
-    .answer-grid.two-options .ans-medallion {
-      width: 62px;
-      height: 62px;
-      font-size: 2rem;
-    }
-
+    .ans-label { display: none; font-size: 1.55rem; font-weight: 800; color: var(--text-white); letter-spacing: 0.4px; }
+    .answer-grid.two-options .ans-btn { flex-direction: row; gap: 18px; padding: 0 24px; }
+    .answer-grid.two-options .ans-medallion { width: 62px; height: 62px; font-size: 2rem; }
     .answer-grid.two-options .ans-label { display: block; }
 
-    /* SUBMITTED SCREEN */
+    /* SUBMITTED & RESULT SCREENS */
     .chosen-badge {
       width: 96px;
       height: 96px;
@@ -640,58 +462,18 @@
       animation: popIn 0.28s ease-out both;
     }
 
-    /* RESULT SCREEN */
-    .result-card.is-correct {
-      border-color: var(--emerald);
-      background: linear-gradient(160deg, rgba(16, 185, 129, 0.2), rgba(6, 20, 40, 0.94));
-      box-shadow: 0 0 36px rgba(16, 185, 129, 0.22);
-    }
+    .result-card.is-correct { border-color: var(--emerald); background: linear-gradient(160deg, rgba(16, 185, 129, 0.2), rgba(6, 20, 40, 0.94)); box-shadow: 0 0 36px rgba(16, 185, 129, 0.22); }
+    .result-card.is-wrong { border-color: var(--rose); background: linear-gradient(160deg, rgba(244, 63, 94, 0.18), rgba(6, 20, 40, 0.94)); }
+    .result-card.is-timeout { border-color: var(--gold-soft); background: linear-gradient(160deg, rgba(245, 158, 11, 0.18), rgba(6, 20, 40, 0.94)); }
 
-    .result-card.is-wrong {
-      border-color: var(--rose);
-      background: linear-gradient(160deg, rgba(244, 63, 94, 0.18), rgba(6, 20, 40, 0.94));
-    }
-
-    .result-card.is-timeout {
-      border-color: var(--gold-soft);
-      background: linear-gradient(160deg, rgba(245, 158, 11, 0.18), rgba(6, 20, 40, 0.94));
-    }
-
-    .result-icon {
-      width: 88px;
-      height: 88px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      font-size: 2.8rem;
-      font-weight: 900;
-      animation: popIn 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
-    }
-
+    .result-icon { width: 88px; height: 88px; border-radius: 50%; display: grid; place-items: center; font-size: 2.8rem; font-weight: 900; animation: popIn 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
     .is-correct .result-icon { background: rgba(16, 185, 129, 0.22); border: 2.5px solid var(--emerald); color: #6ee7b7; }
     .is-wrong .result-icon { background: rgba(244, 63, 94, 0.22); border: 2.5px solid var(--rose); color: #fda4af; }
     .is-timeout .result-icon { background: rgba(245, 208, 97, 0.2); border: 2.5px solid var(--gold-bright); color: var(--gold-bright); }
 
-    .points-earned {
-      padding: 7px 22px;
-      border-radius: 999px;
-      font-size: 1.5rem;
-      font-weight: 900;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .is-correct .points-earned {
-      background: rgba(16, 185, 129, 0.2);
-      border: 1.5px solid var(--emerald);
-      color: #6ee7b7;
-    }
-
-    .is-wrong .points-earned,
-    .is-timeout .points-earned {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(147, 197, 253, 0.24);
-      color: var(--text-soft);
-    }
+    .points-earned { padding: 7px 22px; border-radius: 999px; font-size: 1.5rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .is-correct .points-earned { background: rgba(16, 185, 129, 0.2); border: 1.5px solid var(--emerald); color: #6ee7b7; }
+    .is-wrong .points-earned, .is-timeout .points-earned { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(147, 197, 253, 0.24); color: var(--text-soft); }
 
     .speed-badge {
       display: none;
@@ -709,36 +491,10 @@
 
     .speed-badge.visible { display: inline-flex; }
 
-    .stats-row {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-      margin-top: 4px;
-    }
-
-    .stat-tile {
-      padding: 13px 12px;
-      border-radius: 16px;
-      background: rgba(3, 10, 20, 0.76);
-      border: 1px solid var(--glass-border);
-    }
-
-    .stat-tile .lbl {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      font-weight: 700;
-      margin-bottom: 3px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-
-    .stat-tile .val {
-      font-size: 1.38rem;
-      font-weight: 900;
-      color: var(--gold-bright);
-      font-variant-numeric: tabular-nums;
-    }
+    .stats-row { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 4px; }
+    .stat-tile { padding: 13px 12px; border-radius: 16px; background: rgba(3, 10, 20, 0.76); border: 1px solid var(--glass-border); }
+    .stat-tile .lbl { font-size: 0.82rem; color: var(--text-muted); font-weight: 700; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .stat-tile .val { font-size: 1.38rem; font-weight: 900; color: var(--gold-bright); font-variant-numeric: tabular-nums; }
 
     .toast {
       position: fixed;
@@ -762,32 +518,19 @@
 
     .toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(14px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes popIn {
-      from { opacity: 0; transform: scale(0.82); }
-      to { opacity: 1; transform: scale(1); }
-    }
-
-    @keyframes pulseGlow {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(56, 189, 248, 0.25); }
-      50% { transform: scale(1.06); box-shadow: 0 0 36px rgba(245, 208, 97, 0.42); }
-    }
-
-    @keyframes countdownBounce {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.09); }
-    }
+    @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.82); } to { opacity: 1; transform: scale(1); } }
+    @keyframes pulseGlow { 0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(56, 189, 248, 0.25); } 50% { transform: scale(1.06); box-shadow: 0 0 36px rgba(245, 208, 97, 0.42); } }
+    @keyframes countdownBounce { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.09); } }
   </style>
 </head>
 <body>
   <canvas id="bgCanvas" aria-hidden="true"></canvas>
 
+  <a href="/host" class="host-shortcut" id="hostShortcut" title="Open Projector Host Screen">📺 Host Screen</a>
+
   <div class="app">
-    <div class="conn-banner" id="connBanner">⏳ Reconnecting to server...</div>
+    <div class="conn-banner" id="connBanner">⏳ Reconnecting to Host...</div>
 
     <header class="player-bar" id="playerBar">
       <div class="bar-left">
@@ -879,7 +622,7 @@
       </div>
     </section>
 
-    <!-- 4. QUESTION SCREEN (LUXURY A, B, C, D BUTTONS) -->
+    <!-- 4. QUESTION SCREEN -->
     <section class="screen" id="screen-question">
       <div class="q-meta">
         <span id="qCounter">Question 1 / 10</span>
@@ -891,7 +634,7 @@
       </div>
 
       <div class="answer-frame">
-        <div class="answer-hint">Select Your Answer</div>
+        <div class="answer-hint" id="answerHint">Select Your Answer</div>
         <div class="answer-grid" id="answerGrid">
           <button type="button" class="ans-btn" data-option="0" aria-label="Option A">
             <span class="ans-medallion">A</span>
@@ -988,9 +731,16 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'ai_live_challenge_player_v1';
+      const STORAGE_KEY = 'ieee_aswan_player_p2p_v1';
+      const PEER_PREFIX = 'ieee-aswan-';
       const LETTERS = ['A', 'B', 'C', 'D'];
       const MEDALS = ['🥇', '🥈', '🥉'];
+      const ICE_SERVERS = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:global.stun.twilio.com:3478' },
+      ];
 
       // =================================================================
       // LIGHTWEIGHT 60FPS MOBILE BACKGROUND CANVAS
@@ -1000,11 +750,9 @@
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        let width = 0;
-        let height = 0;
+        let width = 0, height = 0;
         const particles = [];
-        const COUNT = 22;
-        const LINK_DIST = 110;
+        const COUNT = 22, LINK_DIST = 110;
         const PALETTE = [
           { r: 56, g: 189, b: 248 },
           { r: 29, g: 79, b: 138 },
@@ -1039,11 +787,9 @@
 
         function tick() {
           ctx.clearRect(0, 0, width, height);
-
           for (let i = 0; i < particles.length; i++) {
             const p = particles[i];
-            p.x += p.vx;
-            p.y += p.vy;
+            p.x += p.vx; p.y += p.vy;
             if (p.y < -20 || p.x < -20 || p.x > width + 20) particles[i] = spawn(false);
           }
 
@@ -1077,10 +823,15 @@
       })();
 
       // =================================================================
-      // PLAYER WEBSOCKET & SESSION LOGIC (UNCHANGED PROTOCOL)
+      // PEERJS PLAYER CLIENT
       // =================================================================
-      let ws = null;
+      let peer = null;
+      let peerReady = false;
+      let hostConn = null;
+      let connectTimeout = null;
       let reconnectTimer = null;
+      let pendingAction = null;
+
       let savedSession = null;
       let isSubmittingAnswer = false;
       let currentQuestionKey = '';
@@ -1088,12 +839,14 @@
       let timerRaf = null;
       let timerDeadlinePerf = 0;
       let timerTotalMs = 1;
+      let timerPaused = false;
       let toastTimer = null;
       let wasDeduplicated = false;
 
       const urlParams = new URLSearchParams(window.location.search);
       const urlPin = (urlParams.get('pin') || '').replace(/\D/g, '').slice(0, 4);
 
+      const hostShortcut = document.getElementById('hostShortcut');
       const connBanner = document.getElementById('connBanner');
       const playerBar = document.getElementById('playerBar');
       const barPlayerName = document.getElementById('barPlayerName');
@@ -1127,6 +880,7 @@
       const qBonusPill = document.getElementById('qBonusPill');
       const qTimerLabel = document.getElementById('qTimerLabel');
       const miniTimerFill = document.getElementById('miniTimerFill');
+      const answerHint = document.getElementById('answerHint');
       const answerGrid = document.getElementById('answerGrid');
       const answerButtons = Array.from(document.querySelectorAll('.ans-btn'));
 
@@ -1186,18 +940,13 @@
       }
 
       function showScreen(name) {
-        Object.entries(screens).forEach(([key, el]) => {
-          el.classList.toggle('active', key === name);
-        });
+        Object.entries(screens).forEach(([key, el]) => el.classList.toggle('active', key === name));
         playerBar.classList.toggle('visible', name !== 'join');
+        hostShortcut.classList.toggle('hidden', name !== 'join');
       }
 
       function showJoinError(msg) {
-        if (!msg) {
-          joinError.classList.remove('visible');
-          joinError.textContent = '';
-          return;
-        }
+        if (!msg) { joinError.classList.remove('visible'); joinError.textContent = ''; return; }
         joinError.textContent = msg;
         joinError.classList.add('visible');
       }
@@ -1209,61 +958,57 @@
         toastTimer = setTimeout(() => toast.classList.remove('visible'), 3000);
       }
 
-      function formatScore(n) {
-        return Number(n || 0).toLocaleString('en-US');
-      }
+      function formatScore(n) { return Number(n || 0).toLocaleString('en-US'); }
 
-      function send(payload) {
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify(payload));
-          return true;
+      function sendToHost(payload) {
+        if (hostConn && hostConn.open) {
+          try { hostConn.send(payload); return true; } catch (_) {}
         }
         return false;
       }
 
       function stopTimer() {
-        if (timerRaf) {
-          cancelAnimationFrame(timerRaf);
-          timerRaf = null;
-        }
+        if (timerRaf) { cancelAnimationFrame(timerRaf); timerRaf = null; }
       }
 
       function startGetReadyTimer(remainingMs) {
         stopTimer();
         timerDeadlinePerf = performance.now() + Math.max(0, remainingMs);
-
         function tick() {
           const leftMs = Math.max(0, timerDeadlinePerf - performance.now());
           const num = Math.max(1, Math.ceil(leftMs / 1000));
           getReadyNum.textContent = leftMs <= 120 ? 'GO!' : String(num);
-          if (leftMs > 0) {
-            timerRaf = requestAnimationFrame(tick);
-          } else {
-            timerRaf = null;
-          }
+          if (leftMs > 0) timerRaf = requestAnimationFrame(tick);
+          else timerRaf = null;
         }
         tick();
       }
 
-      function startTimer(remainingMs, durationMs) {
+      function startTimer(remainingMs, durationMs, paused = false) {
         stopTimer();
+        timerPaused = Boolean(paused);
         timerTotalMs = Math.max(1, durationMs);
         timerDeadlinePerf = performance.now() + Math.max(0, remainingMs);
 
-        function tick() {
-          const leftMs = Math.max(0, timerDeadlinePerf - performance.now());
+        function renderBar(leftMs) {
           const secs = Math.ceil(leftMs / 1000);
           const pct = Math.max(0, Math.min(100, (leftMs / timerTotalMs) * 100));
-
-          qTimerLabel.textContent = `${secs}s`;
+          qTimerLabel.textContent = timerPaused ? `⏸ ${secs}s` : `${secs}s`;
+          answerHint.textContent = timerPaused ? '⏸ Timer Paused by Host' : 'Select Your Answer';
           miniTimerFill.style.width = `${pct}%`;
-          miniTimerFill.classList.toggle('danger', secs <= 5 && leftMs > 0);
+          miniTimerFill.classList.toggle('danger', !timerPaused && secs <= 5 && leftMs > 0);
+        }
 
-          if (leftMs > 0) {
-            timerRaf = requestAnimationFrame(tick);
-          } else {
-            timerRaf = null;
-          }
+        if (timerPaused) {
+          renderBar(Math.max(0, remainingMs));
+          return;
+        }
+
+        function tick() {
+          const leftMs = Math.max(0, timerDeadlinePerf - performance.now());
+          renderBar(leftMs);
+          if (!timerPaused && leftMs > 0) timerRaf = requestAnimationFrame(tick);
+          else timerRaf = null;
         }
         tick();
       }
@@ -1278,13 +1023,10 @@
       function configureAnswerButtons(optionsCount, optionLabels) {
         const count = optionsCount >= 2 && optionsCount <= 4 ? optionsCount : 4;
         answerGrid.classList.toggle('two-options', count === 2);
-
         answerButtons.forEach((btn, idx) => {
           btn.classList.toggle('hidden', idx >= count);
           const lbl = btn.querySelector('.ans-label');
-          if (lbl) {
-            lbl.textContent = optionLabels && optionLabels[idx] ? optionLabels[idx] : '';
-          }
+          if (lbl) lbl.textContent = optionLabels && optionLabels[idx] ? optionLabels[idx] : '';
         });
       }
 
@@ -1322,7 +1064,6 @@
             currentQuestionKey = '';
             getReadyChapter.textContent = data.roundName || 'Get Ready!';
             showScreen('getready');
-
             const grKey = `${data.sessionId}:${data.roundIndex}`;
             if (grKey !== lastGetReadyKey) {
               lastGetReadyKey = grKey;
@@ -1335,34 +1076,29 @@
           case 'QUESTION': {
             const q = data.question;
             const qKey = `${data.sessionId}:${data.roundIndex}:${data.questionIndex}`;
-
             if (q && q.hasAnswered) {
               isSubmittingAnswer = true;
               showSubmittedScreen(q.selectedOption);
               break;
             }
-
             if (qKey !== currentQuestionKey) {
               currentQuestionKey = qKey;
               isSubmittingAnswer = false;
               setAnswerButtonsDisabled(false);
             }
-
             qCounter.textContent = `Question ${data.questionIndex + 1} / ${data.totalQuestions}`;
             qBonusPill.classList.toggle('visible', Boolean(q && q.isBonus));
             if (q) configureAnswerButtons(q.optionsCount, q.optionLabels);
             showScreen('question');
-            if (q) startTimer(q.remainingMs, q.durationMs);
+            if (q) startTimer(q.remainingMs, q.durationMs, q.paused);
             break;
           }
 
           case 'REVEAL': {
             stopTimer();
             isSubmittingAnswer = false;
-
             const res = data.result;
             resultCard.classList.remove('is-correct', 'is-wrong', 'is-timeout');
-
             if (res) {
               const correctLetter = LETTERS[res.correctOption] || '';
               resultSpeed.classList.remove('visible');
@@ -1395,7 +1131,6 @@
               resultTotalScore.textContent = formatScore(res.totalScore);
               resultRank.textContent = `#${res.rank} of ${res.totalPlayers}`;
             }
-
             showScreen('result');
             break;
           }
@@ -1410,12 +1145,7 @@
 
           case 'PODIUM': {
             stopTimer();
-            const pod = data.podium || {
-              place: data.player.rank,
-              totalPlayers: data.totalPlayers,
-              totalScore: data.player.score,
-            };
-
+            const pod = data.podium || { place: data.player.rank, totalPlayers: data.totalPlayers, totalScore: data.player.score };
             if (pod.place >= 1 && pod.place <= 3) {
               podiumMedal.textContent = MEDALS[pod.place - 1];
               const titles = ['1st Place Champion!', '2nd Place Finish!', '3rd Place Finish!'];
@@ -1424,28 +1154,188 @@
               podiumMedal.textContent = '👑';
               podiumHeadline.textContent = 'Round Complete!';
             }
-
             podiumScore.textContent = formatScore(pod.totalScore);
             podiumRank.textContent = `#${pod.place} of ${pod.totalPlayers}`;
             showScreen('podium');
             break;
           }
 
-          default:
-            break;
+          default: break;
         }
       }
 
-      function connectWs() {
-        const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        ws = new WebSocket(`${protocol}//${location.host}`);
+      function handleHostMessage(msg) {
+        if (!msg || typeof msg.type !== 'string') return;
 
-        ws.addEventListener('open', () => {
+        switch (msg.type) {
+          case 'join_success': {
+            wasDeduplicated = Boolean(msg.deduplicated);
+            showJoinError('');
+            joinBtn.disabled = false;
+            joinBtn.textContent = 'Enter Arena ▶';
+            persistSession({ sessionId: msg.sessionId, pin: msg.pin, playerId: msg.playerId, name: msg.name });
+            break;
+          }
+
+          case 'join_error': {
+            joinBtn.disabled = false;
+            joinBtn.textContent = 'Enter Arena ▶';
+            showJoinError(msg.message || 'Could not join the room.');
+            break;
+          }
+
+          case 'reconnect_success': {
+            wasDeduplicated = false;
+            connBanner.classList.remove('visible');
+            persistSession({ sessionId: msg.sessionId, pin: msg.pin, playerId: msg.playerId, name: msg.name });
+            break;
+          }
+
+          case 'reconnect_failed': {
+            clearSavedSession();
+            connBanner.classList.remove('visible');
+            joinBtn.disabled = false;
+            joinBtn.textContent = 'Enter Arena ▶';
+            showScreen('join');
+            if (urlPin) { pinInput.value = urlPin; autoPinBadge.classList.add('visible'); }
+            break;
+          }
+
+          case 'session_reset': {
+            clearSavedSession();
+            stopTimer();
+            connBanner.classList.remove('visible');
+            joinBtn.disabled = false;
+            joinBtn.textContent = 'Enter Arena ▶';
+            showScreen('join');
+            pinInput.value = '';
+            autoPinBadge.classList.remove('visible');
+            showJoinError(msg.message || 'Session reset. Enter the new PIN to join.');
+            break;
+          }
+
+          case 'player_state': {
+            renderPlayerState(msg);
+            break;
+          }
+
+          case 'timer_sync': {
+            if (screens.question.classList.contains('active')) {
+              startTimer(msg.remainingMs, msg.durationMs, msg.paused);
+            }
+            break;
+          }
+
+          case 'answer_ack': {
+            isSubmittingAnswer = true;
+            showSubmittedScreen(msg.option);
+            break;
+          }
+
+          case 'answer_rejected': {
+            isSubmittingAnswer = false;
+            setAnswerButtonsDisabled(false);
+            showToast(msg.message || 'Answer was not accepted.');
+            break;
+          }
+
+          default: break;
+        }
+      }
+
+      function connectToHost(pin, actionPayload) {
+        if (!peer || peer.destroyed || !peerReady) {
+          pendingAction = { pin, actionPayload };
+          if (!peer || peer.destroyed) initPlayerPeer();
+          return;
+        }
+
+        if (connectTimeout) { clearTimeout(connectTimeout); connectTimeout = null; }
+        if (hostConn) {
+          try { hostConn.close(); } catch (_) {}
+          hostConn = null;
+        }
+
+        const targetPeerId = `${PEER_PREFIX}${pin}`;
+        const conn = peer.connect(targetPeerId, { reliable: true, serialization: 'json' });
+        hostConn = conn;
+
+        let opened = false;
+        connectTimeout = setTimeout(() => {
+          if (!opened) {
+            if (actionPayload.type === 'player_join') {
+              joinBtn.disabled = false;
+              joinBtn.textContent = 'Enter Arena ▶';
+              showJoinError('Could not connect to Host. Check the 4-digit PIN and make sure the Host screen is open.');
+            } else if (savedSession) {
+              scheduleReconnect();
+            }
+          }
+        }, 9000);
+
+        conn.on('open', () => {
+          opened = true;
+          if (connectTimeout) { clearTimeout(connectTimeout); connectTimeout = null; }
           connBanner.classList.remove('visible');
-          joinBtn.disabled = false;
+          sendToHost(actionPayload);
+        });
 
-          if (savedSession && savedSession.playerId && savedSession.pin) {
-            send({
+        conn.on('data', handleHostMessage);
+
+        conn.on('close', () => {
+          if (hostConn !== conn) return;
+          hostConn = null;
+          if (savedSession) {
+            connBanner.classList.add('visible');
+            scheduleReconnect();
+          }
+        });
+
+        conn.on('error', () => {
+          if (actionPayload.type === 'player_join' && !opened) {
+            joinBtn.disabled = false;
+            joinBtn.textContent = 'Enter Arena ▶';
+            showJoinError('Connection failed. Verify the PIN and try again.');
+          }
+        });
+      }
+
+      function scheduleReconnect() {
+        if (reconnectTimer) clearTimeout(reconnectTimer);
+        if (!savedSession) return;
+        reconnectTimer = setTimeout(() => {
+          if (savedSession && (!hostConn || !hostConn.open)) {
+            connectToHost(savedSession.pin, {
+              type: 'player_reconnect',
+              sessionId: savedSession.sessionId,
+              pin: savedSession.pin,
+              playerId: savedSession.playerId,
+            });
+          }
+        }, 2000);
+      }
+
+      function initPlayerPeer() {
+        if (typeof window.Peer !== 'function') {
+          showJoinError('PeerJS failed to load. Please refresh the page.');
+          return;
+        }
+
+        peerReady = false;
+        peer = new window.Peer(undefined, {
+          debug: 1,
+          config: { iceServers: ICE_SERVERS },
+        });
+
+        peer.on('open', () => {
+          peerReady = true;
+          if (pendingAction) {
+            const act = pendingAction;
+            pendingAction = null;
+            connectToHost(act.pin, act.actionPayload);
+          } else if (savedSession && savedSession.playerId && savedSession.pin) {
+            connBanner.classList.add('visible');
+            connectToHost(savedSession.pin, {
               type: 'player_reconnect',
               sessionId: savedSession.sessionId,
               pin: savedSession.pin,
@@ -1454,88 +1344,31 @@
           }
         });
 
-        ws.addEventListener('message', (event) => {
-          let msg;
-          try { msg = JSON.parse(event.data); } catch (_) { return; }
-
-          switch (msg.type) {
-            case 'join_success': {
-              wasDeduplicated = Boolean(msg.deduplicated);
-              showJoinError('');
-              joinBtn.disabled = false;
-              persistSession({
-                sessionId: msg.sessionId,
-                pin: msg.pin,
-                playerId: msg.playerId,
-                name: msg.name,
-              });
-              break;
-            }
-
-            case 'join_error': {
-              joinBtn.disabled = false;
-              showJoinError(msg.message || 'Could not join the room.');
-              break;
-            }
-
-            case 'reconnect_success': {
-              wasDeduplicated = false;
-              persistSession({
-                sessionId: msg.sessionId,
-                pin: msg.pin,
-                playerId: msg.playerId,
-                name: msg.name,
-              });
-              break;
-            }
-
-            case 'reconnect_failed': {
-              clearSavedSession();
-              showScreen('join');
-              if (urlPin) {
-                pinInput.value = urlPin;
-                autoPinBadge.classList.add('visible');
+        peer.on('disconnected', () => {
+          if (peer && !peer.destroyed) {
+            setTimeout(() => {
+              if (peer && !peer.destroyed && peer.disconnected) {
+                try { peer.reconnect(); } catch (_) {}
               }
-              break;
-            }
-
-            case 'session_reset': {
-              clearSavedSession();
-              stopTimer();
-              showScreen('join');
-              pinInput.value = '';
-              autoPinBadge.classList.remove('visible');
-              showJoinError(msg.message || 'Session reset. Enter the new PIN to join.');
-              break;
-            }
-
-            case 'player_state': {
-              renderPlayerState(msg);
-              break;
-            }
-
-            case 'answer_ack': {
-              isSubmittingAnswer = true;
-              showSubmittedScreen(msg.option);
-              break;
-            }
-
-            case 'answer_rejected': {
-              isSubmittingAnswer = false;
-              setAnswerButtonsDisabled(false);
-              showToast(msg.message || 'Answer was not accepted.');
-              break;
-            }
-
-            default:
-              break;
+            }, 1500);
           }
         });
 
-        ws.addEventListener('close', () => {
-          connBanner.classList.add('visible');
-          if (reconnectTimer) clearTimeout(reconnectTimer);
-          reconnectTimer = setTimeout(connectWs, 1500);
+        peer.on('error', (err) => {
+          if (connectTimeout) { clearTimeout(connectTimeout); connectTimeout = null; }
+          if (err && err.type === 'peer-unavailable') {
+            if (savedSession && !screens.join.classList.contains('active')) {
+              connBanner.classList.add('visible');
+              scheduleReconnect();
+            } else {
+              if (savedSession) clearSavedSession();
+              connBanner.classList.remove('visible');
+              joinBtn.disabled = false;
+              joinBtn.textContent = 'Enter Arena ▶';
+              showScreen('join');
+              showJoinError('Room PIN not found! Check the 4-digit PIN shown on the Host screen.');
+            }
+          }
         });
       }
 
@@ -1546,25 +1379,12 @@
         const name = nameInput.value.trim();
         const pin = pinInput.value.replace(/\D/g, '').trim();
 
-        if (!name) {
-          showJoinError('Please enter your name first.');
-          nameInput.focus();
-          return;
-        }
-
-        if (pin.length !== 4) {
-          showJoinError('Please enter the 4-digit Game PIN.');
-          pinInput.focus();
-          return;
-        }
-
-        if (!ws || ws.readyState !== WebSocket.OPEN) {
-          showJoinError('Connecting to server... please try again in a second.');
-          return;
-        }
+        if (!name) { showJoinError('Please enter your name first.'); nameInput.focus(); return; }
+        if (pin.length !== 4) { showJoinError('Please enter the 4-digit Game PIN.'); pinInput.focus(); return; }
 
         joinBtn.disabled = true;
-        send({ type: 'player_join', name, pin });
+        joinBtn.textContent = 'Connecting...';
+        connectToHost(pin, { type: 'player_join', name, pin });
       });
 
       pinInput.addEventListener('input', () => {
@@ -1582,16 +1402,17 @@
           isSubmittingAnswer = true;
           setAnswerButtonsDisabled(true);
 
-          const ok = send({ type: 'submit_answer', option });
+          const ok = sendToHost({ type: 'submit_answer', option });
           if (!ok) {
             isSubmittingAnswer = false;
             setAnswerButtonsDisabled(false);
             showToast('Connection hiccup — reconnecting...');
+            if (savedSession) scheduleReconnect();
           }
         });
       });
 
-      connectWs();
+      initPlayerPeer();
     })();
   </script>
 </body>

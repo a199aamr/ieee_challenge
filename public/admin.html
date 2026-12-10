@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
       --bg-deep: #020712;
@@ -558,11 +559,15 @@
       </div>
 
       <div class="top-pills">
-        <span class="state-badge" id="stateBadge">LOBBY</span>
+        <form id="adminPinForm" style="display:inline-flex;align-items:center;gap:6px;">
+          <input type="text" id="adminPinInput" maxlength="4" inputmode="numeric" placeholder="PIN" style="width:76px;padding:6px 10px;border-radius:10px;border:1px solid rgba(0,210,255,0.35);background:rgba(3,12,28,0.92);color:#f5d061;font-weight:900;text-align:center;letter-spacing:3px;font-family:inherit;" />
+          <button type="submit" class="link-btn" style="cursor:pointer;">🔗 Connect</button>
+        </form>
+        <span class="state-badge" id="stateBadge">OFFLINE</span>
         <span class="pill">PIN: <strong id="topPin">----</strong></span>
         <span class="pill">👥 <span id="topPlayers">0 / 100</span></span>
-        <span class="pill"><span class="dot" id="connDot"></span><span id="connText">Live</span></span>
-        <a class="link-btn" href="/host" target="_blank" rel="noopener">📺 Open Projector</a>
+        <span class="pill"><span class="dot offline" id="connDot"></span><span id="connText">Enter Host PIN</span></span>
+        <a class="link-btn" href="/host" target="_blank" rel="noopener">📺 Open Host</a>
       </div>
     </header>
 
@@ -602,8 +607,10 @@
 
       <div class="stage-actions">
         <button type="button" class="btn btn-primary btn-lg" id="primaryActionBtn">
-          ▶ Start Chapter 01
+          ▶ Start Main Round
         </button>
+        <button type="button" class="btn btn-secondary" id="adminAdd10Btn" style="display:none;">+10s</button>
+        <button type="button" class="btn btn-secondary" id="adminPauseBtn" style="display:none;">⏸ Pause</button>
         <button type="button" class="btn btn-secondary" id="returnLobbyBtn">
           📺 Show Lobby & QR
         </button>
@@ -660,12 +667,27 @@
 
       const LETTERS = ['A', 'B', 'C', 'D'];
       const MEDALS = ['🥇', '🥈', '🥉'];
+      const PEER_PREFIX = 'ieee-aswan-';
+      const ICE_SERVERS = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:global.stun.twilio.com:3478' },
+      ];
 
-      let ws = null;
+      let peer = null;
+      let peerReady = false;
+      let hostConn = null;
+      let activePin = '';
       let reconnectTimer = null;
       let currentState = null;
       let timerRaf = null;
       let timerDeadlinePerf = 0;
+
+      const adminPinForm = document.getElementById('adminPinForm');
+      const adminPinInput = document.getElementById('adminPinInput');
+      const adminAdd10Btn = document.getElementById('adminAdd10Btn');
+      const adminPauseBtn = document.getElementById('adminPauseBtn');
 
       let armedResetScores = false;
       let resetScoresTimer = null;
@@ -702,8 +724,8 @@
       const playersList = document.getElementById('playersList');
 
       function send(payload) {
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify(payload));
+        if (hostConn && hostConn.open) {
+          try { hostConn.send(payload); } catch (_) {}
         }
       }
 
@@ -876,8 +898,13 @@
         topPlayers.textContent = `${data.playersCount} / ${data.maxPlayers}`;
         metricConnected.textContent = String(data.connectedPlayersCount);
         metricAnswered.textContent = `${data.answeredCount} / ${data.playersCount}`;
-        joinUrlBox.textContent = data.playUrl;
-        adminUrlBox.textContent = `http://${data.lanIp}:${data.port}/admin`;
+        joinUrlBox.textContent = data.playUrl || `${location.origin}/play?pin=${data.pin}`;
+        adminUrlBox.textContent = `${location.origin}/admin?pin=${data.pin}`;
+        adminAdd10Btn.style.display = data.state === 'QUESTION' ? 'inline-flex' : 'none';
+        adminPauseBtn.style.display = data.state === 'QUESTION' ? 'inline-flex' : 'none';
+        if (data.question) {
+          adminPauseBtn.textContent = data.question.paused ? '▶ Resume' : '⏸ Pause';
+        }
 
         // State badge styling
         stateBadge.textContent = data.state.replace('_', ' ');
@@ -912,7 +939,12 @@
           stageRoundLabel.textContent = data.roundName;
           metricQuestion.textContent = `${data.questionIndex + 1} / ${data.totalQuestions}`;
           if (data.question) {
-            startTimer(data.question.remainingMs);
+            if (data.question.paused) {
+              stopTimer();
+              metricTimer.textContent = `⏸ ${Math.ceil((data.question.remainingMs || 0) / 1000)}s`;
+            } else {
+              startTimer(data.question.remainingMs);
+            }
             previewQuestion.textContent = data.question.text;
           }
           if (data.adminPreview) {
@@ -975,21 +1007,32 @@
         renderPlayers(data);
       }
 
-      // WebSocket with auto-reconnect
-      function connectWs() {
-        const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        ws = new WebSocket(`${protocol}//${location.host}`);
+      // PeerJS connection to Host
+      function connectToHostPin(pin) {
+        activePin = String(pin || '').replace(/\D/g, '').slice(0, 4);
+        if (activePin.length !== 4) return;
+        adminPinInput.value = activePin;
 
-        ws.addEventListener('open', () => {
+        if (!peer || peer.destroyed || !peerReady) {
+          initAdminPeer();
+          return;
+        }
+
+        if (hostConn) { try { hostConn.close(); } catch (_) {} hostConn = null; }
+        connDot.classList.add('offline');
+        connText.textContent = `Connecting ${activePin}...`;
+
+        const conn = peer.connect(`${PEER_PREFIX}${activePin}`, { reliable: true, serialization: 'json' });
+        hostConn = conn;
+
+        conn.on('open', () => {
           connDot.classList.remove('offline');
-          connText.textContent = 'Live';
+          connText.textContent = 'Live P2P';
           send({ type: 'admin_connect' });
         });
 
-        ws.addEventListener('message', (ev) => {
-          let msg;
-          try { msg = JSON.parse(ev.data); } catch (_) { return; }
-
+        conn.on('data', (msg) => {
+          if (!msg || typeof msg.type !== 'string') return;
           if (msg.type === 'admin_state') {
             renderState(msg);
           } else if (msg.type === 'answer_count') {
@@ -1001,13 +1044,48 @@
           }
         });
 
-        ws.addEventListener('close', () => {
+        conn.on('close', () => {
+          if (hostConn !== conn) return;
+          hostConn = null;
           connDot.classList.add('offline');
           connText.textContent = 'Reconnecting...';
           if (reconnectTimer) clearTimeout(reconnectTimer);
-          reconnectTimer = setTimeout(connectWs, 1500);
+          if (activePin.length === 4) {
+            reconnectTimer = setTimeout(() => connectToHostPin(activePin), 2000);
+          }
         });
       }
+
+      function initAdminPeer() {
+        if (typeof window.Peer !== 'function') return;
+        peerReady = false;
+        peer = new window.Peer(undefined, { debug: 1, config: { iceServers: ICE_SERVERS } });
+
+        peer.on('open', () => {
+          peerReady = true;
+          if (activePin.length === 4) connectToHostPin(activePin);
+        });
+
+        peer.on('error', () => {
+          connDot.classList.add('offline');
+          connText.textContent = 'PIN Not Found';
+        });
+      }
+
+      adminPinForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        connectToHostPin(adminPinInput.value);
+      });
+
+      adminAdd10Btn.addEventListener('click', () => send({ type: 'host_timer_add', seconds: 10 }));
+      adminPauseBtn.addEventListener('click', () => send({ type: 'host_timer_toggle_pause' }));
+
+      const urlPin = (new URLSearchParams(location.search).get('pin') || '').replace(/\D/g, '').slice(0, 4);
+      if (urlPin.length === 4) {
+        activePin = urlPin;
+        adminPinInput.value = urlPin;
+      }
+      initAdminPeer();
 
       // Event Listeners
       primaryActionBtn.addEventListener('click', () => {
@@ -1081,7 +1159,7 @@
         }
       });
 
-      connectWs();
+      // Auto-booted above via initAdminPeer()
     })();
   </script>
 </body>
