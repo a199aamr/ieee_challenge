@@ -1274,6 +1274,127 @@
 
     .qm-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
 
+    /* Smart JSON Import Paste Panel & Drag-Drop Overlay */
+    .qm-panel-wrap { position: relative; }
+
+    .qm-drop-overlay {
+      display: none;
+      position: absolute;
+      inset: 10px;
+      z-index: 40;
+      border-radius: 18px;
+      border: 2.5px dashed var(--gold-bright);
+      background: rgba(5, 18, 38, 0.92);
+      backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+      color: var(--gold-bright);
+      font-size: 1.35rem;
+      font-weight: 900;
+      pointer-events: none;
+      box-shadow: inset 0 0 40px rgba(56, 189, 248, 0.2);
+    }
+
+    .qm-panel-wrap.drag-over .qm-drop-overlay { display: flex; }
+
+    .qm-import-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 9px 22px;
+      border-bottom: 1px solid rgba(147, 197, 253, 0.14);
+      background: rgba(6, 20, 40, 0.65);
+      font-size: 0.86rem;
+    }
+
+    .import-mode-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      color: var(--text-soft);
+      font-weight: 800;
+    }
+
+    .import-mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(147, 197, 253, 0.28);
+      background: rgba(3, 10, 20, 0.72);
+      color: var(--text-white);
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 800;
+      transition: border-color 0.16s, background 0.16s;
+    }
+
+    .import-mode-pill:has(input:checked) {
+      border-color: var(--gold-bright);
+      background: rgba(245, 208, 97, 0.16);
+      color: var(--gold-bright);
+    }
+
+    .import-mode-pill input { accent-color: var(--gold-bright); cursor: pointer; }
+
+    .qm-paste-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 22px;
+      border-bottom: 1px solid rgba(230, 198, 124, 0.3);
+      background: rgba(4, 14, 30, 0.9);
+      animation: fadeSlideUp 0.2s ease-out;
+    }
+
+    .qm-paste-panel.open { display: flex; }
+
+    .qm-paste-textarea {
+      width: 100%;
+      min-height: 130px;
+      max-height: 240px;
+      padding: 10px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(147, 197, 253, 0.34);
+      background: rgba(2, 8, 18, 0.95);
+      color: #dff3ff;
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      resize: vertical;
+      outline: none;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .qm-paste-textarea:focus { border-color: var(--ice); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22); }
+
+    .qm-import-error {
+      display: none;
+      padding: 9px 13px;
+      border-radius: 11px;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.55);
+      color: #fda4af;
+      font-size: 0.88rem;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    .qm-import-error.visible { display: block; }
+
+    .toast.is-error {
+      border-color: var(--rose);
+      color: #fecdd3;
+      background: rgba(45, 8, 20, 0.97);
+    }
+
     .toast {
       position: fixed;
       bottom: 24px;
@@ -1561,7 +1682,12 @@
 
   <!-- MODAL 1: QUESTION MANAGER -->
   <div class="modal-overlay" id="qmModal" role="dialog" aria-modal="true" aria-label="إدارة الأسئلة">
-    <div class="modal-panel">
+    <div class="modal-panel qm-panel-wrap" id="qmPanel">
+      <div class="qm-drop-overlay" aria-hidden="true">
+        <div style="font-size: 2.6rem;">📂</div>
+        <div>أفلت ملف الـ JSON هنا لاستيراد الأسئلة فوراً</div>
+      </div>
+
       <div class="modal-header">
         <div class="modal-title">📝 إدارة الأسئلة (Question Manager)</div>
         <button type="button" class="modal-close" id="closeQmBtn" aria-label="إغلاق">✕</button>
@@ -1569,15 +1695,45 @@
 
       <div class="modal-toolbar">
         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <select id="qmRoundSelect" class="m-input" style="width: auto; min-width: 280px;"></select>
+          <select id="qmRoundSelect" class="m-input" style="width: auto; min-width: 260px;"></select>
           <span class="qm-badge gold" id="qmCountBadge">10 أسئلة</span>
         </div>
-        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-          <button type="button" class="btn-glass gold-outline" id="qmNewBtn" style="padding: 8px 14px;">➕ سؤال جديد</button>
-          <button type="button" class="btn-glass" id="qmExportBtn" style="padding: 8px 14px;">📤 تصدير JSON</button>
-          <button type="button" class="btn-glass" id="qmImportBtn" style="padding: 8px 14px;">📥 استيراد JSON</button>
-          <button type="button" class="btn-glass" id="qmRestoreBtn" style="padding: 8px 14px; border-color: rgba(244,63,94,0.45); color: #fda4af;">🔄 استعادة الافتراضي</button>
-          <input type="file" id="qmImportFile" accept="application/json,.json" style="display: none;" />
+        <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
+          <button type="button" class="btn-glass gold-outline" id="qmNewBtn" style="padding: 7px 12px; font-size: 0.88rem;">➕ سؤال جديد</button>
+          <button type="button" class="btn-glass" id="qmImportBtn" style="padding: 7px 12px; font-size: 0.88rem;">📥 رفع ملف JSON</button>
+          <button type="button" class="btn-glass" id="qmTogglePasteBtn" style="padding: 7px 12px; font-size: 0.88rem;">📋 لصق كود JSON</button>
+          <button type="button" class="btn-glass" id="qmTemplateBtn" style="padding: 7px 12px; font-size: 0.88rem;">⬇️ تحميل قالب JSON جاهز</button>
+          <button type="button" class="btn-glass" id="qmExportBtn" style="padding: 7px 12px; font-size: 0.88rem;">📤 تصدير JSON</button>
+          <button type="button" class="btn-glass" id="qmRestoreBtn" style="padding: 7px 12px; font-size: 0.88rem; border-color: rgba(244,63,94,0.45); color: #fda4af;">🔄 استعادة الافتراضي</button>
+          <input type="file" id="qmImportFile" accept=".json,application/json,text/plain" style="display: none;" />
+        </div>
+      </div>
+
+      <div class="qm-import-bar">
+        <div class="import-mode-group">
+          <span>وضع الاستيراد:</span>
+          <label class="import-mode-pill">
+            <input type="radio" name="qmImportMode" value="replace" checked />
+            <span>♻️ استبدال الأسئلة / الجولات</span>
+          </label>
+          <label class="import-mode-pill">
+            <input type="radio" name="qmImportMode" value="append" />
+            <span>➕ إضافة على الجولة الحالية</span>
+          </label>
+        </div>
+        <span style="color: var(--text-muted); font-size: 0.82rem; font-weight: 700;">💡 يمكنك سحب وإفلات أي ملف .json داخل النافذة مباشرة</span>
+      </div>
+
+      <div class="qm-paste-panel" id="qmPastePanel">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+          <label for="qmPasteInput" style="font-size: 0.9rem; font-weight: 800; color: var(--gold-bright);">📋 الصق كود JSON للأسئلة هنا (يقبل rounds أو questions أو مصفوفة مباشرة):</label>
+          <button type="button" class="qm-mini-btn" id="qmClosePasteBtn">إخفاء ✕</button>
+        </div>
+        <textarea id="qmPasteInput" class="qm-paste-textarea" placeholder='[{"question":"What is AI?","options":["A","B","C","D"],"answerIndex":0,"explanation":"...","timeLimit":15}]'></textarea>
+        <div class="qm-import-error" id="qmImportError"></div>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <button type="button" class="btn-luxury" id="qmImportFromTextBtn" style="padding: 9px 20px; font-size: 0.95rem;">📥 استيراد من النص</button>
+          <button type="button" class="btn-glass" id="qmClearPasteBtn" style="padding: 8px 14px; font-size: 0.88rem;">مسح النص</button>
         </div>
       </div>
 
@@ -2967,11 +3123,12 @@
       const resetAllBtn = document.getElementById('resetAllBtn');
       const toastEl = document.getElementById('toast');
 
-      function showToast(msg) {
+      function showToast(msg, isError = false) {
         toastEl.textContent = msg;
+        toastEl.classList.toggle('is-error', Boolean(isError));
         toastEl.classList.add('visible');
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 2800);
+        toastTimer = setTimeout(() => toastEl.classList.remove('visible'), isError ? 5000 : 3200);
       }
 
       function closeLiveTimePopover() {
@@ -3437,6 +3594,15 @@
       const qmExportBtn = document.getElementById('qmExportBtn');
       const qmImportBtn = document.getElementById('qmImportBtn');
       const qmImportFile = document.getElementById('qmImportFile');
+      const qmPanel = document.getElementById('qmPanel');
+      const qmTogglePasteBtn = document.getElementById('qmTogglePasteBtn');
+      const qmClosePasteBtn = document.getElementById('qmClosePasteBtn');
+      const qmPastePanel = document.getElementById('qmPastePanel');
+      const qmPasteInput = document.getElementById('qmPasteInput');
+      const qmImportFromTextBtn = document.getElementById('qmImportFromTextBtn');
+      const qmClearPasteBtn = document.getElementById('qmClearPasteBtn');
+      const qmTemplateBtn = document.getElementById('qmTemplateBtn');
+      const qmImportError = document.getElementById('qmImportError');
 
       let qmRoundIndex = 0;
       let qmEditingIndex = -1;
@@ -3671,33 +3837,458 @@
         showToast('📤 تم تصدير ملف questions.json');
       });
 
-      qmImportBtn.addEventListener('click', () => { qmImportFile.value = ''; qmImportFile.click(); });
+      // -----------------------------------------------------------------
+      // Smart JSON Normalizer — supports rounds, single round, flat arrays,
+      // alternative field names, letter/text answers, BOM & Markdown fences
+      // -----------------------------------------------------------------
+      function cleanRawJsonText(rawText) {
+        let text = String(rawText || '').replace(/^\uFEFF/, '').trim();
+        if (!text) return '';
 
-      qmImportFile.addEventListener('change', () => {
-        const file = qmImportFile.files && qmImportFile.files[0];
+        // Strip markdown code block fences (```json ... ``` or ``` ... ```)
+        const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+        if (fenceMatch && fenceMatch[1]) {
+          text = fenceMatch[1].trim();
+        } else {
+          text = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        }
+        return text;
+      }
+
+      function describeJsonSyntaxError(err, text) {
+        const msg = (err && err.message) ? String(err.message) : 'صيغة JSON غير صحيحة';
+        const lineColMatch = msg.match(/line\s+(\d+)\s+column\s+(\d+)/i);
+        if (lineColMatch) {
+          return `خطأ في صيغة الـ JSON عند السطر ${lineColMatch[1]} (العمود ${lineColMatch[2]}). تأكد من الفواصل والأقواس.`;
+        }
+        const posMatch = msg.match(/position\s+(\d+)/i);
+        if (posMatch) {
+          const pos = Math.min(text.length, Number(posMatch[1]) || 0);
+          const before = text.slice(0, pos);
+          const line = before.split(/\r?\n/).length;
+          const col = pos - before.lastIndexOf('\n');
+          return `خطأ في صيغة الـ JSON عند السطر ${line} (العمود ${col}). تأكد من الفواصل وعلامات التنصيص.`;
+        }
+        return `خطأ في صيغة الـ JSON: ${msg}`;
+      }
+
+      function extractOptions(item) {
+        const raw = item.o ?? item.options ?? item.choices ?? item.answers;
+        if (Array.isArray(raw)) {
+          return raw
+            .map((v) => (v !== null && typeof v === 'object' ? String(v.text ?? v.label ?? v.value ?? '') : String(v ?? '')))
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .slice(0, 4);
+        }
+        if (raw && typeof raw === 'object') {
+          const keys = ['A', 'B', 'C', 'D', 'a', 'b', 'c', 'd', '0', '1', '2', '3'];
+          const out = [];
+          for (const k of keys) {
+            if (raw[k] !== undefined && String(raw[k]).trim()) {
+              out.push(String(raw[k]).trim());
+              if (out.length === 4) break;
+            }
+          }
+          if (out.length >= 2) return out;
+          return Object.values(raw).map((v) => String(v ?? '').trim()).filter(Boolean).slice(0, 4);
+        }
+        return [];
+      }
+
+      function resolveAnswerIndex(item, options) {
+        const rawAns =
+          item.a ??
+          item.answerIndex ??
+          item.correctIndex ??
+          item.correctAnswerIndex ??
+          item.answer ??
+          item.correct ??
+          item.correctAnswer ??
+          item.rightAnswer;
+
+        if (rawAns === undefined || rawAns === null || rawAns === '') {
+          return -1;
+        }
+
+        if (typeof rawAns === 'number' && Number.isInteger(rawAns)) {
+          if (rawAns >= 0 && rawAns < options.length) return rawAns;
+          if (rawAns >= 1 && rawAns <= options.length) return rawAns - 1;
+          return -1;
+        }
+
+        const str = String(rawAns).trim();
+
+        // Pure numeric string ("0", "1", "2", "3", or 1-based "4")
+        if (/^\d+$/.test(str)) {
+          const n = Number(str);
+          if (n >= 0 && n < options.length) return n;
+          if (n >= 1 && n <= options.length) return n - 1;
+        }
+
+        // Letter format ("A", "b", "C)", "Option B", "B.")
+        const letterMatch = str.match(/^(?:option\s*)?([A-Da-d])[\)\.\:]?$/i);
+        if (letterMatch) {
+          const idx = letterMatch[1].toUpperCase().charCodeAt(0) - 65;
+          if (idx >= 0 && idx < options.length) return idx;
+        }
+
+        // Match exact option text (case-insensitive)
+        const lower = str.toLowerCase();
+        const exactIdx = options.findIndex((o) => o.toLowerCase() === lower);
+        if (exactIdx >= 0) return exactIdx;
+
+        // Match option text without leading "A) " prefix
+        const strippedLower = lower.replace(/^[a-d][\)\.\-:\s]+/i, '').trim();
+        const strippedIdx = options.findIndex((o) => o.toLowerCase().replace(/^[a-d][\)\.\-:\s]+/i, '').trim() === strippedLower);
+        if (strippedIdx >= 0) return strippedIdx;
+
+        return -1;
+      }
+
+      function normalizeSingleQuestion(item, idx) {
+        if (!item || typeof item !== 'object') {
+          throw new Error(`السؤال رقم ${idx + 1} ليس كائناً صالحاً (Object).`);
+        }
+
+        const qRaw = item.q ?? item.question ?? item.text ?? item.title ?? item.prompt;
+        const qText = typeof qRaw === 'string' ? qRaw.trim() : '';
+        if (!qText) {
+          throw new Error(`السؤال رقم ${idx + 1} ينقصه نص السؤال (q أو question أو text).`);
+        }
+
+        const options = extractOptions(item);
+        if (options.length < 2) {
+          throw new Error(`السؤال رقم ${idx + 1} يجب أن يحتوي على اختيارين على الأقل (o أو options أو choices).`);
+        }
+
+        const answerIndex = resolveAnswerIndex(item, options);
+        if (answerIndex < 0 || answerIndex >= options.length) {
+          throw new Error(`السؤال رقم ${idx + 1}: تعذّر تحديد الإجابة الصحيحة (a أو answerIndex أو answer).`);
+        }
+
+        const expRaw = item.e ?? item.explanation ?? item.explain ?? item.hint ?? item.note ?? '';
+        const explanation = typeof expRaw === 'string' ? expRaw.trim() : '';
+
+        const secRaw = item.s ?? item.timeLimit ?? item.time ?? item.seconds ?? item.duration;
+        const secNum = Number(secRaw);
+        const seconds = Number.isFinite(secNum) && secNum > 0
+          ? Math.max(5, Math.min(300, Math.round(secNum)))
+          : 15;
+
+        const ptsRaw = item.p ?? item.points;
+        const ptsNum = Number(ptsRaw);
+        let points = 1000;
+        if (Number.isFinite(ptsNum) && ptsNum > 0) {
+          points = ptsNum >= 1500 ? 2000 : 1000;
+        } else if (item.bonus === true || item.doublePoints === true) {
+          points = 2000;
+        }
+
+        return {
+          q: qText,
+          o: options,
+          a: answerIndex,
+          e: explanation,
+          s: seconds,
+          p: points,
+        };
+      }
+
+      function parseAndNormalizeQuizJson(rawText) {
+        const cleaned = cleanRawJsonText(rawText);
+        if (!cleaned) {
+          throw new Error('النص أو الملف فارغ! يرجى اختيار ملف JSON أو لصق كود الأسئلة.');
+        }
+
+        let parsed;
+        try {
+          parsed = JSON.parse(cleaned);
+        } catch (err) {
+          throw new Error(describeJsonSyntaxError(err, cleaned));
+        }
+
+        const normalizedRounds = [];
+
+        if (Array.isArray(parsed)) {
+          if (parsed.length === 0) {
+            throw new Error('مصفوفة الأسئلة فارغة! أضف سؤالاً واحداً على الأقل.');
+          }
+
+          // Check if the array is actually an array of round objects [{ name, qs/questions }]
+          const looksLikeRoundsArray = parsed.every(
+            (el) => el && typeof el === 'object' && (Array.isArray(el.qs) || Array.isArray(el.questions))
+          );
+
+          if (looksLikeRoundsArray) {
+            parsed.forEach((r, rIdx) => {
+              const rawQs = r.qs || r.questions || [];
+              if (!Array.isArray(rawQs) || rawQs.length === 0) return;
+              const qs = rawQs.map((item, qIdx) => normalizeSingleQuestion(item, qIdx));
+              normalizedRounds.push({
+                name: String(r.name || r.title || `Round ${rIdx + 1}`).trim(),
+                qs,
+              });
+            });
+          } else {
+            // Flat array of questions — optionally group by chapter/chapterTitle if multiple chapters exist
+            const chapterBuckets = new Map();
+            let hasChapterMeta = false;
+
+            parsed.forEach((item, idx) => {
+              const normQ = normalizeSingleQuestion(item, idx);
+              const chNum = item && item.chapter !== undefined ? String(item.chapter).trim() : '';
+              const chTitle = item && item.chapterTitle ? String(item.chapterTitle).trim() : '';
+              if (chNum || chTitle) hasChapterMeta = true;
+
+              const key = chNum || chTitle || '__default__';
+              const label = chNum && chTitle
+                ? `Chapter ${chNum.padStart(2, '0')}: ${chTitle}`
+                : chTitle || (chNum ? `Chapter ${chNum.padStart(2, '0')}` : 'Imported Questions');
+
+              if (!chapterBuckets.has(key)) chapterBuckets.set(key, { name: label, qs: [] });
+              chapterBuckets.get(key).qs.push(normQ);
+            });
+
+            if (hasChapterMeta && chapterBuckets.size > 1) {
+              for (const bucket of chapterBuckets.values()) normalizedRounds.push(bucket);
+            } else {
+              const allQs = [];
+              for (const bucket of chapterBuckets.values()) allQs.push(...bucket.qs);
+              const firstBucket = chapterBuckets.values().next().value;
+              const roundTitle = hasChapterMeta && firstBucket
+                ? firstBucket.name
+                : `Imported Quiz (${allQs.length} Questions)`;
+              normalizedRounds.push({ name: roundTitle, qs: allQs });
+            }
+          }
+        } else if (parsed && typeof parsed === 'object') {
+          if (Array.isArray(parsed.rounds)) {
+            if (parsed.rounds.length === 0) {
+              throw new Error('مصفوفة الجولات (rounds) فارغة.');
+            }
+            parsed.rounds.forEach((r, rIdx) => {
+              const rawQs = r && (r.qs || r.questions || r.items);
+              if (!Array.isArray(rawQs) || rawQs.length === 0) {
+                throw new Error(`الجولة رقم ${rIdx + 1} لا تحتوي على مصفوفة أسئلة (qs أو questions).`);
+              }
+              const qs = rawQs.map((item, qIdx) => normalizeSingleQuestion(item, qIdx));
+              normalizedRounds.push({
+                name: String((r && (r.name || r.title)) || `Round ${rIdx + 1}`).trim(),
+                qs,
+              });
+            });
+          } else {
+            const singleQs = parsed.qs || parsed.questions || parsed.items || parsed.data;
+            if (!Array.isArray(singleQs) || singleQs.length === 0) {
+              throw new Error('لم يتم العثور على مصفوفة أسئلة (rounds أو qs أو questions أو Array مباشرة).');
+            }
+            const qs = singleQs.map((item, qIdx) => normalizeSingleQuestion(item, qIdx));
+            normalizedRounds.push({
+              name: String(parsed.name || parsed.title || `Imported Quiz (${qs.length} Questions)`).trim(),
+              qs,
+            });
+          }
+        } else {
+          throw new Error('الملف لا يحتوي على كائن أو مصفوفة JSON صالحة.');
+        }
+
+        if (normalizedRounds.length === 0) {
+          throw new Error('لم يتم العثور على أي أسئلة صالحة داخل ملف الـ JSON.');
+        }
+
+        const totalQuestions = normalizedRounds.reduce((sum, r) => sum + r.qs.length, 0);
+        return {
+          version: 1,
+          rounds: normalizedRounds,
+          totalQuestions,
+        };
+      }
+
+      // Expose normalizer cleanly for testing/debugging
+      window.parseAndNormalizeQuizJson = parseAndNormalizeQuizJson;
+
+      function getSelectedImportMode() {
+        const checked = document.querySelector('input[name="qmImportMode"]:checked');
+        return checked ? checked.value : 'replace';
+      }
+
+      function showImportError(msg) {
+        if (!msg) {
+          qmImportError.classList.remove('visible');
+          qmImportError.textContent = '';
+          return;
+        }
+        qmImportError.textContent = `⚠️ ${msg}`;
+        qmImportError.classList.add('visible');
+      }
+
+      function applyImportedJsonText(rawText) {
+        showImportError('');
+        let normalized;
+        try {
+          normalized = parseAndNormalizeQuizJson(rawText);
+        } catch (err) {
+          const reason = (err && err.message) ? err.message : 'تعذر قراءة ملف JSON';
+          showImportError(reason);
+          showToast(`⚠️ ${reason}`, true);
+          return false;
+        }
+
+        const mode = getSelectedImportMode();
+        const totalQ = normalized.totalQuestions;
+
+        if (mode === 'append') {
+          const targetRound = quizData.rounds[qmRoundIndex];
+          if (!targetRound) {
+            showToast('⚠️ لم يتم العثور على الجولة الحالية للإضافة إليها.', true);
+            return false;
+          }
+          const flatQuestions = normalized.rounds.flatMap((r) => r.qs);
+          targetRound.qs.push(...flatQuestions);
+          saveQuizData();
+          populateQmRoundSelect();
+          populateRoundSelectors();
+          resetQmForm();
+          syncHostAndAdmins();
+          showToast(`✅ تم استيراد وإضافة ${flatQuestions.length} سؤالاً للجولة الحالية وحفظهم!`);
+        } else {
+          quizData = { version: 1, rounds: normalized.rounds };
+          saveQuizData();
+          session.selectedRoundIndex = 0;
+          qmRoundIndex = 0;
+          populateQmRoundSelect();
+          populateRoundSelectors();
+          resetQmForm();
+          syncHostAndAdmins();
+          const roundsText = normalized.rounds.length > 1 ? ` في ${normalized.rounds.length} جولات` : '';
+          showToast(`✅ تم استيراد ${totalQ} سؤالاً${roundsText} بنجاح وحفظهم!`);
+        }
+
+        return true;
+      }
+
+      function importFromFile(file) {
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
-          try {
-            const parsed = JSON.parse(String(reader.result || ''));
-            if (!validateQuizData(parsed)) {
-              showToast('⚠️ صيغة ملف JSON غير صالحة!');
-              return;
-            }
-            quizData = parsed;
-            saveQuizData();
-            session.selectedRoundIndex = 0;
-            qmRoundIndex = 0;
-            populateQmRoundSelect();
-            populateRoundSelectors();
-            resetQmForm();
-            syncHostAndAdmins();
-            showToast(`📥 تم استيراد ${quizData.rounds.length} جولات بنجاح!`);
-          } catch (_) {
-            showToast('⚠️ تعذر قراءة ملف JSON');
-          }
+          applyImportedJsonText(String(reader.result || ''));
         };
-        reader.readAsText(file);
+        reader.onerror = () => {
+          showToast('⚠️ حدث خطأ أثناء قراءة الملف من الجهاز.', true);
+        };
+        reader.onloadend = () => {
+          qmImportFile.value = '';
+        };
+        reader.readAsText(file, 'utf-8');
+      }
+
+      qmImportBtn.addEventListener('click', () => {
+        qmImportFile.value = '';
+        qmImportFile.click();
+      });
+
+      qmImportFile.addEventListener('change', () => {
+        const file = qmImportFile.files && qmImportFile.files[0];
+        if (!file) { qmImportFile.value = ''; return; }
+        importFromFile(file);
+      });
+
+      // Paste JSON Panel Toggle & Actions
+      qmTogglePasteBtn.addEventListener('click', () => {
+        showImportError('');
+        const isOpen = qmPastePanel.classList.toggle('open');
+        if (isOpen) qmPasteInput.focus();
+      });
+
+      qmClosePasteBtn.addEventListener('click', () => {
+        qmPastePanel.classList.remove('open');
+        showImportError('');
+      });
+
+      qmClearPasteBtn.addEventListener('click', () => {
+        qmPasteInput.value = '';
+        showImportError('');
+        qmPasteInput.focus();
+      });
+
+      qmImportFromTextBtn.addEventListener('click', () => {
+        const ok = applyImportedJsonText(qmPasteInput.value);
+        if (ok) {
+          qmPasteInput.value = '';
+          qmPastePanel.classList.remove('open');
+        }
+      });
+
+      // Download Ready JSON Template
+      qmTemplateBtn.addEventListener('click', () => {
+        const template = {
+          version: 1,
+          rounds: [
+            {
+              name: 'Sample Quiz Round',
+              qs: [
+                {
+                  q: 'Which architecture introduced Self-Attention in 2017?',
+                  o: ['Perceptron', 'Transformer', 'Deep Blue', 'ELIZA'],
+                  a: 1,
+                  e: 'Google published "Attention Is All You Need" in 2017, introducing the Transformer!',
+                  s: 15,
+                  p: 1000,
+                },
+                {
+                  q: '⚡ BONUS: How fast did ChatGPT reach 100 million users?',
+                  o: ['2 years', '9 months', 'Just 2 months!', '1 week'],
+                  a: 2,
+                  e: 'ChatGPT reached 100M users in just 2 months!',
+                  s: 15,
+                  p: 2000,
+                },
+              ],
+            },
+          ],
+        };
+        const blob = new Blob([JSON.stringify(template, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'quiz-template.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('⬇️ تم تحميل قالب JSON جاهز (quiz-template.json)');
+      });
+
+      // Drag & Drop .json file directly onto Question Manager Modal
+      let dragDepth = 0;
+      qmPanel.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dragDepth++;
+        qmPanel.classList.add('drag-over');
+      });
+
+      qmPanel.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+
+      qmPanel.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) qmPanel.classList.remove('drag-over');
+      });
+
+      qmPanel.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dragDepth = 0;
+        qmPanel.classList.remove('drag-over');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        importFromFile(file);
       });
 
       // =================================================================
